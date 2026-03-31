@@ -1,0 +1,1 @@
+postgresql://postgres:[YOUR-PASSWORD]@db.ihrrkijbqlsqzfjjbqxu.supabase.co:5432/postgres
