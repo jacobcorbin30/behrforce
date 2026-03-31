@@ -1,1 +1,1 @@
-postgresql://postgres:[YOUR-PASSWORD]@db.ihrrkijbqlsqzfjjbqxu.supabase.co:5432/postgres
+web: uvicorn main:app --host 0.0.0.0 --port $PORT
