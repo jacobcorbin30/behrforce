@@ -1,26 +1,37 @@
 import os
+import socket
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import psycopg
 
-DATABASE_URL = os.environ["MY_DATABASE_URL"]
+socket.setdefaulttimeout(5)
+
+DATABASE_URL = os.environ.get("MY_DATABASE_URL") or os.environ.get("DATABASE_URL")
 
 app = FastAPI()
+
 
 class ActivateRequest(BaseModel):
     key: str
     machine_id: str
 
+
 class ValidateRequest(BaseModel):
     key: str
     machine_id: str
 
+
 def get_conn():
+    if not DATABASE_URL:
+        raise RuntimeError("Missing MY_DATABASE_URL or DATABASE_URL")
     return psycopg.connect(DATABASE_URL, connect_timeout=5)
+
 
 @app.get("/")
 def root():
     return {"ok": True, "service": "behrforce-license-server"}
+
 
 @app.post("/activate")
 def activate(req: ActivateRequest):
@@ -95,6 +106,7 @@ def activate(req: ActivateRequest):
 
             conn.commit()
             return {"valid": True, "expires_at": expires_at.isoformat()}
+
 
 @app.post("/validate")
 def validate(req: ValidateRequest):
