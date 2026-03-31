@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import psycopg
 
-DATABASE_URL = os.environ["DATABASE_URL"]
+DATABASE_URL = os.environ["MY_DATABASE_URL"]
 
 app = FastAPI()
 
