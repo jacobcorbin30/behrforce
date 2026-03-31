@@ -16,7 +16,7 @@ class ValidateRequest(BaseModel):
     machine_id: str
 
 def get_conn():
-    return psycopg.connect(DATABASE_URL)
+    return psycopg.connect(DATABASE_URL, connect_timeout=5)
 
 @app.get("/")
 def root():
