@@ -1,7 +1,7 @@
 import os
 import socket
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 import psycopg
 
@@ -34,7 +34,9 @@ def root():
 
 
 @app.post("/activate")
-def activate(req: ActivateRequest):
+def activate(req: ActivateRequest, request: Request):
+    ip = request.headers.get("x-forwarded-for", request.client.host)
+
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -74,8 +76,11 @@ def activate(req: ActivateRequest):
 
             if existing is None:
                 cur.execute(
-                    "insert into activations (license_key, machine_id) values (%s, %s)",
-                    (req.key, req.machine_id)
+                    """
+                    insert into activations (license_key, machine_id, last_ip, last_seen)
+                    values (%s, %s, %s, now())
+                    """,
+                    (req.key, req.machine_id, ip)
                 )
 
                 cur.execute(
@@ -92,10 +97,10 @@ def activate(req: ActivateRequest):
                 cur.execute(
                     """
                     update activations
-                    set last_seen = now()
+                    set last_seen = now(), last_ip = %s
                     where license_key = %s and machine_id = %s
                     """,
-                    (req.key, req.machine_id)
+                    (ip, req.key, req.machine_id)
                 )
 
                 cur.execute(
@@ -109,7 +114,9 @@ def activate(req: ActivateRequest):
 
 
 @app.post("/validate")
-def validate(req: ValidateRequest):
+def validate(req: ValidateRequest, request: Request):
+    ip = request.headers.get("x-forwarded-for", request.client.host)
+
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -140,10 +147,10 @@ def validate(req: ValidateRequest):
             cur.execute(
                 """
                 update activations
-                set last_seen = now()
+                set last_seen = now(), last_ip = %s
                 where license_key = %s and machine_id = %s
                 """,
-                (req.key, req.machine_id)
+                (ip, req.key, req.machine_id)
             )
             conn.commit()
 
